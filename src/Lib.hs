@@ -12,10 +12,10 @@ import qualified Utils.Either as Either
 printPreferences :: CompilationStep.PrintPreferences
 printPreferences =
     CompilationStep.PrintPreferences
-        { parseResult = False
-        , contextResult = False
+        { parseResult = True
+        , contextResult = True
         , gatherResult = True
-        , typeCheckResult = True
+        , typeCheckResult = False
         , generateResult = False
         }
 

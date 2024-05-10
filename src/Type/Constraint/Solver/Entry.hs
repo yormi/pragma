@@ -12,10 +12,12 @@ import qualified Type.Model as T
 import Type.Constraint.Model (Constraint(..), QuotedType(..))
 import qualified Type.Constraint.Model as Constraint
 import qualified Type.Constraint.Solver.Deduce as Deduce
-import qualified Type.Constraint.Solver.Instantiate as Instantiate
+-- import qualified Type.Constraint.Solver.Instantiate as Instantiate
+import qualified Type.Constraint.Solver.Generalize as Generalize
+import Type.Constraint.Solver.Model.Generic (GenericType)
+import qualified Type.Constraint.Solver.Model.Generic as G
 import Type.Constraint.Solver.Model.Instanced (InstancedType)
 import qualified Type.Constraint.Solver.Model.Instanced as I
-import qualified Type.Constraint.Solver.Generalize as Generalize
 import Type.Constraint.Solver.Model.Solution (Solution)
 import qualified Type.Constraint.Solver.Model.Solution as Solution
 import Type.Constraint.Solver.Model.Solver (Solver, SolvingError(..))
@@ -96,17 +98,29 @@ solveConstraint constraint =
 
 
         Function { quote, signatureType, params, body } -> do
-            definition <- buildFunction params body
-            instancedSignature <- Instantiate.fromTypeAnnotation signatureType
+            let generalizedAnnotation =
+                    Generalize.fromTypeAnnotation signatureType
 
-            solveSimple
-                instancedSignature
-                definition
-                (FunctionDefinitionMustMatchType
-                    quote
-                    signatureType
-                    definition
-                )
+            (instantiationPlaceholders, precised) <-
+                buildFunction params body
+                    |> Solver.recordingGeneratedPlaceholder
+
+            generalizedBody <-
+                Generalize.fromDefinition instantiationPlaceholders precised
+
+            solveGeneric
+                generalizedAnnotation
+                generalizedBody
+                (\_ -> TODO ("SUCCESS :\n" <> show generalizedAnnotation <> "\n" <> show generalizedBody))
+
+
+
+            -- instancedSignature <- Instantiate.fromTypeAnnotation signatureType
+
+            -- solveSimple
+            --     instancedSignature
+            --     definition
+            --     (FunctionDefinitionMustMatchType quote signatureType definition)
 
 
         TopLevelDefinition { reference, typeAnnotation, placeholder } -> do
@@ -121,7 +135,8 @@ solveConstraint constraint =
                     |> Solver.recordingGeneratedPlaceholder
             let expressionPlaceholders =
                     Set.union instantiationPlaceholders generated
-            genericType <- Generalize.fromDefinition expressionPlaceholders precised
+            genericType <-
+                Generalize.fromDefinition expressionPlaceholders precised
             Solution.Generic reference genericType
                 |> Solver.updateSolution placeholder
 
@@ -134,9 +149,7 @@ deducedSoFar =
 buildFunction :: [T.Type] -> T.Type -> Solver InstancedType
 buildFunction params finalType =
     List.foldl
-        (\builtType p ->
-            T.Function <| T.FunctionType p builtType
-        )
+        (\builtType p -> T.Function <| T.FunctionType p builtType)
         finalType
         (List.reverse params)
         |> deducedSoFar
@@ -186,3 +199,54 @@ solveSimple a b error = do
                 return ()
             else
                 Solver.fail error
+
+
+solveGeneric
+    :: GenericType -> GenericType -> (Solution -> SolvingError) -> Solver ()
+solveGeneric a b error = do
+    case (a, b) of
+        (G.Function argA returnA, G.Function argB returnB) -> do
+            trace "hey" (return ())
+            solveGeneric argA argB error
+            trace "ho" (return ())
+            solveGeneric returnA returnB error
+
+        (G.Variable idA, G.ParentVariable idB placeholder) -> do
+            if idA == idB then
+                return () -- TODO Should update solution
+            else
+                Solver.fail error
+                    |> trace (show a <> " vs " <> show b)
+
+
+
+        (G.Custom _ argsA, G.Custom _ argsB) -> do
+            List.zip argsA argsB
+                |> traverse (\(argA, argB) -> solveGeneric argA argB error)
+                |> void
+
+
+        (G.Placeholder pA, G.Placeholder pB) -> do
+            if pA == pB then
+                return ()
+            else do
+                p <- Solver.nextPlaceholder
+                Solver.updateSolution pA (Solution.Instanced p)
+                Solver.updateSolution pB (Solution.Instanced p)
+                return ()
+
+
+        -- (I.Placeholder pA, _) -> do
+        --     Solver.updateSolution pA (Solution.Instanced b)
+
+
+        -- (_, I.Placeholder pB) -> do
+        --     Solver.updateSolution pB (Solution.Instanced a)
+
+
+        _ ->
+            if a == b then
+                return ()
+            else
+                Solver.fail error
+                    |> trace (show a <> " vs " <> show b)

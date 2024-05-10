@@ -51,8 +51,8 @@ gather topLevel =
             return  ()
 
 
---         M.Record {} ->
---             return  ()
+        M.Record {} ->
+            return  ()
 
 
 paramsWithTypes

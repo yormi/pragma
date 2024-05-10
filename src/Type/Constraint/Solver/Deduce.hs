@@ -29,8 +29,7 @@ mostPrecised type_ =
 
 
         Custom typeId args -> do
-            precisedArgs <-
-                traverse mostPrecised args
+            precisedArgs <- traverse mostPrecised args
             Custom typeId precisedArgs
                 |> return
 

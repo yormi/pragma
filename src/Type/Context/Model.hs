@@ -1,4 +1,4 @@
-module Context.Model
+module Type.Context.Model
     ( Context(..)
     , Error(..)
     , addLetDefinition
@@ -10,9 +10,9 @@ import AST.Identifier (DataId, ReferenceId)
 import qualified AST.Identifier as Identifier
 import qualified AST.Module as M
 import qualified Type.Model as T
-import qualified Context.Data as Data
-import qualified Context.Type as Type
-import qualified Context.Constructor as Constructor
+import qualified Type.Context.Data as Data
+import qualified Type.Context.Type as Type
+import qualified Type.Context.Constructor as Constructor
 import qualified Utils.Either as Either
 
 

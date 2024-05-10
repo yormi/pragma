@@ -1,4 +1,4 @@
-module Context.Data
+module Type.Context.Data
     ( Error(..)
     , Context
     , DataTypeInfo(..)

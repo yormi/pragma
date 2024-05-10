@@ -5,20 +5,6 @@ type Color a
     | RGB Int Int Int
 
 
-foo : a -> b -> Int -> Color a
-foo x n c =
-    let
-        bar =
-            Green
-
-        baz =
-            bar
-
-        blah =
-            "yo\nyo\n"
-    in
-    if True then
-        Red x
-
-    else
-        baz
+foo : a -> Color a
+foo x =
+    Red x

@@ -1,4 +1,4 @@
-module Context.Constructor
+module Type.Context.Constructor
     ( Context
     , asMap
     , context

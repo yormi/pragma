@@ -1,4 +1,4 @@
-module Context.Type
+module Type.Context.Type
     ( Error(..)
     , asMap
     , Context
