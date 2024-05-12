@@ -18,6 +18,7 @@ import Type.Constraint.Solver.Model.Solution (Solution)
 import qualified Type.Constraint.Solver.Model.Solution as Solution
 import Type.Constraint.Solver.Model.Solver (Solver, SolvingError(..))
 import qualified Type.Constraint.Solver.Model.Solver as Solver
+import qualified Type.Constraint.Solver.TypeAnnotation as TypeAnnotation
 import qualified Utils.List as List
 import qualified Utils.OrderedSet as OrderedSet
 
@@ -125,9 +126,8 @@ solveConstraint constraint =
             -- let generalized = Generalize.fromTypeAnnotation typeAnnotation
             -- Solution.Generic reference generalized
             --     |> Solver.updateSolution placeholder
-            TODO "TopLevelDefinition"
-                |> const
-                |> Solver.fail
+            type_ <- TypeAnnotation.toType typeAnnotation
+            Solver.updateSolution placeholder type_
 
 
         LetDefinition { reference, type_, placeholder, generated } -> do
