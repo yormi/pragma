@@ -1,9 +1,8 @@
-module Printer.Type.Solution (print, printSolutionType) where
+module Printer.Type.Solution (print) where
 
 import qualified Data.Map as Map
 
-import qualified Printer.Type.Instanced as InstancedTypePrinter
-import qualified Printer.Type.Generic as GenericPrinter
+import qualified Printer.Type.Model as TypePrinter
 import qualified Printer.Utils as Utils
 import qualified Type.Model as Type
 import Type.Constraint.Solver.Model.Solution (Solution)
@@ -32,21 +31,8 @@ print solution =
                     (\(variable, type_) ->
                         variable
                             ++ " :: "
-                            ++ printSolutionType type_
+                            ++ TypePrinter.print type_
                     )
                 |> List.intercalate ("\n" ++ tab)
     in
     tab ++ solutions
-
-
-printSolutionType :: Solution.SolutionType -> String
-printSolutionType solution =
-    case solution of
-        Solution.Instanced type_ ->
-            InstancedTypePrinter.print type_
-
-        Solution.Generic reference genericType ->
-            Utils.indentAlign
-                9
-                (GenericPrinter.print genericType)
-                (Reference.asString reference)

@@ -14,7 +14,7 @@ import qualified Text.Layout.Table as Table
 import qualified AST.Module as M
 import Compiler (Compiler, CompilerError(..))
 import qualified Compiler
-import qualified Generator
+import qualified Generate.Entry as Generator
 import qualified Parser.Parser as Parser
 import qualified Parser.AST.Module as Module
 import qualified Printer.AST.Module as ModulePrinter

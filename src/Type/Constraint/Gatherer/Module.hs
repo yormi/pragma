@@ -79,29 +79,30 @@ variableMapping annotation =
 
 
 toType
-    :: Map TypeVariableId T.TypePlaceholder -> TypeAnnotation -> Gatherer T.Type
+    :: Map TypeVariableId T.TypePlaceholder
+    -> TypeAnnotation
+    -> Gatherer T.Type
 toType mapping annotation =
     case annotation of
         TA.Bool ->
-            return <| T.Bool
+            return T.Bool
 
         TA.Int ->
-            return <| T.Int
+            return T.Int
 
         TA.Float ->
-            return <| T.Float
+            return T.Float
 
         TA.Char ->
-            return <| T.Char
+            return T.Char
 
         TA.String ->
-            return <| T.String
+            return T.String
 
         TA.Function { arg, returnType } -> do
             argType <- toType mapping arg
             returningType <- toType mapping returnType
-            T.FunctionType argType returningType
-                |> T.Function
+            T.Function argType returningType
                 |> return
 
         TA.Custom { typeName, args } -> do
@@ -123,9 +124,9 @@ deduceParamTypes :: T.Type -> [Reference] -> Gatherer [ (Reference, T.Type) ]
 deduceParamTypes signatureType params =
     params
         |> Monad.foldM
-            (\(remainingType_, paramPairs) param -> do
-                case remainingType_ of
-                    T.Function (T.FunctionType paramType returningType) ->
+            (\(remainingType, paramPairs) param -> do
+                case remainingType of
+                    T.Function paramType returningType ->
                         let
                             paramWithTypesResult =
                                  paramPairs ++ [ (param, paramType) ]
@@ -138,5 +139,3 @@ deduceParamTypes signatureType params =
             )
             (signatureType, [])
         |> map snd
-
-

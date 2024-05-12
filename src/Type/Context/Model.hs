@@ -16,13 +16,6 @@ import qualified Type.Context.Constructor as Constructor
 import qualified Utils.Either as Either
 
 
-data Error
-    = TypeError Type.Error
-    | ConstructorError
-    | DataError Data.Error
-    deriving (Eq, Show)
-
-
 data Context
     = Context
         { type_ :: Type.Context
@@ -30,6 +23,13 @@ data Context
         , data_ :: Data.Context
         }
         deriving (Eq, Show)
+
+
+data Error
+    = TypeError Type.Error
+    | ConstructorError
+    | DataError Data.Error
+    deriving (Eq, Show)
 
 
 context :: [M.TopLevel] -> Either Error Context

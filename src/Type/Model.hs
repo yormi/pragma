@@ -1,7 +1,6 @@
 module Type.Model
     ( Kind(..)
     , Type(..)
-    , FunctionType(..)
     , TypePlaceholder(..)
     ) where
 
@@ -23,17 +22,16 @@ data Type
     | Float
     | Char
     | String
-    | Function FunctionType
+    | Function
+        { arg :: Type
+        , returnType :: Type
+        }
     | Unbound
         { name :: TypeVariableId
         , placeholder :: TypePlaceholder
         }
     | Placeholder TypePlaceholder
     | Custom TypeId (OrderedSet Type)
-    deriving (Eq, Show)
-
-
-data FunctionType = FunctionType Type Type
     deriving (Eq, Show)
 
 

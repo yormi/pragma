@@ -70,10 +70,7 @@ gather expression =
 
             variables
                 |> List.foldl
-                    (\lambdaType paramType ->
-                        T.FunctionType paramType lambdaType
-                            |> T.Function
-                    )
+                    (\lambdaType paramType -> T.Function paramType lambdaType)
                     bodyType
                 |> return
 

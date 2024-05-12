@@ -26,11 +26,11 @@ print type_ =
         Type.String ->
             "String"
 
-        Type.Function (Type.FunctionType t1 t2) ->
+        Type.Function t1 t2 ->
             let
                 formattedT1 =
                     case t1 of
-                        Type.Function _ ->
+                        Type.Function _ _ ->
                             t1
                                 |> print
                                 |> Utils.parenthesized
@@ -60,7 +60,7 @@ print type_ =
 printAsParam :: Type -> String
 printAsParam type_ =
     case type_ of
-        Type.Function _ ->
+        Type.Function _ _ ->
             "(" ++ print type_ ++ ")"
 
         _ ->

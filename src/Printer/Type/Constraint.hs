@@ -48,9 +48,7 @@ print constraint =
             let
                 application =
                     List.foldl
-                        (\type_ a ->
-                            T.Function (T.FunctionType a type_)
-                        )
+                        (\type_ a -> T.Function a type_)
                         (T.Placeholder placeholder)
                         (NonEmpty.reverse argTypes)
             in
@@ -68,11 +66,7 @@ print constraint =
             let
                 calculated =
                     List.reverse params
-                        |> List.foldl
-                            (\type_ p ->
-                                T.Function (T.FunctionType p type_)
-                            )
-                            body
+                        |> List.foldl (\type_ p -> T.Function p type_) body
             in
             [ "Function Definition"
             , indentAlign alignTabNumber

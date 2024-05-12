@@ -5,10 +5,10 @@ import qualified Parser.Model.Quote as Quote
 import qualified AST.Identifier as Identifier
 import qualified Printer.AST.TypeAnnotation as TypeAnnotationPrinter
 import qualified Printer.Console as Console
-import qualified Printer.Type.Instanced as InstancedTypePrinter
+import qualified Printer.Type.Model as TypePrinter
 import qualified Printer.Type.Solution as SolutionPrinter
 import qualified Printer.Utils as Utils
-import qualified Type.Constraint.Solver.Model.Instanced as I
+import Type.Model (Type(..))
 import Type.Constraint.Solver.Model.Solution (Solution)
 import Type.Constraint.Solver.Model.Solver (SolvingError)
 import qualified Type.Constraint.Solver.Model.Solver as Solver
@@ -41,11 +41,11 @@ print sourceCode e =
                 "The type of the condition between the 'if' and the 'then' must be a Bool."
                 [ "\tExpected:"
                 , ""
-                , "\t\t" ++ (Console.green <| InstancedTypePrinter.print I.Bool)
+                , "\t\t" ++ (Console.green <| TypePrinter.print Bool)
                 , ""
                 , "\tActual:"
                 , ""
-                , "\t\t" ++ (Console.red <| InstancedTypePrinter.print type_)
+                , "\t\t" ++ (Console.red <| TypePrinter.print type_)
                 ]
 
 
@@ -65,7 +65,7 @@ print sourceCode e =
                 , ""
                 , "\t\t" ++
                     (whenTrue
-                        |> InstancedTypePrinter.print
+                        |> TypePrinter.print
                         |> Console.red
                     )
                 , ""
@@ -73,7 +73,7 @@ print sourceCode e =
                 , ""
                 , "\t\t" ++
                     (whenFalse
-                        |> InstancedTypePrinter.print
+                        |> TypePrinter.print
                         |> Console.red
                     )
                 ]
@@ -88,7 +88,7 @@ print sourceCode e =
             }
             ->
             case functionType of
-                I.Function _ _ ->
+                Function _ _ ->
                     formatError
                         solutionSoFar
                         sourceCode
@@ -99,7 +99,7 @@ print sourceCode e =
                         )
                         [ "\tSignature Type:"
                         , ""
-                        , "\t\t" ++ Console.green (InstancedTypePrinter.print referenceType)
+                        , "\t\t" ++ Console.green (TypePrinter.print referenceType)
                         , ""
                         , "\tType according to the arguments:"
                         , ""
@@ -113,7 +113,7 @@ print sourceCode e =
                         quote
                         (Identifier.formatReferenceId functionName
                             ++ " must be a function if you want to pass arguments to it.")
-                        [ "\tActual :\t" ++ InstancedTypePrinter.print functionType ]
+                        [ "\tActual :\t" ++ TypePrinter.print functionType ]
 
         Solver.FunctionDefinitionMustMatchType
             { quote
@@ -133,11 +133,11 @@ print sourceCode e =
                 , ""
                 , "\tDefinition Type:"
                 , ""
-                , "\t\t" ++ Console.red (InstancedTypePrinter.print definitionType)
+                , "\t\t" ++ Console.red (TypePrinter.print definitionType)
                 ]
 
 
-printComparedFunction :: I.InstancedType -> I.InstancedType -> String
+printComparedFunction :: Type -> Type -> String
 printComparedFunction reference toPrint =
     let
         colorPrint expected actual =
@@ -148,12 +148,12 @@ printComparedFunction reference toPrint =
 
         f refType applicationType =
             case (refType, applicationType) of
-                ( I.Function expectedArg a, I.Function actualArg b) ->
+                ( Function expectedArg a, Function actualArg b) ->
                     colorPrint
                         expectedArg
                         actualArg
                         (actualArg
-                            |> InstancedTypePrinter.print
+                            |> TypePrinter.print
                             |> Utils.parenthesizeIfFunction
                         )
                         ++ " -> "
@@ -164,7 +164,7 @@ printComparedFunction reference toPrint =
                         expectedType
                         actualType
                         (actualType
-                            |> InstancedTypePrinter.print
+                            |> TypePrinter.print
                             |> Utils.parenthesizeIfFunction
                         )
     in

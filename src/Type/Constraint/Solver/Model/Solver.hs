@@ -1,6 +1,5 @@
 module Type.Constraint.Solver.Model.Solver
-    ( InstancedType(..)
-    , Solver
+    ( Solver
     , SolvingError(..)
     , deducedSoFar
     , fail
@@ -20,9 +19,8 @@ import AST.Identifier (ReferenceId, TypeVariableId)
 import qualified AST.Identifier as Identifier
 import AST.TypeAnnotation (TypeAnnotation)
 import Parser.Model.Quote (Quote)
-import Type.Constraint.Solver.Model.Instanced (InstancedType(..))
-import qualified Type.Constraint.Solver.Model.Instanced as I
-import Type.Constraint.Solver.Model.Solution (Solution, SolutionType(..))
+import Type.Constraint.Solver.Model.Solution (Solution)
+import Type.Model (Type)
 import qualified Type.Model as T
 import qualified Utils.List as List
 
@@ -40,32 +38,29 @@ data State =
 
 
 data SolvingError
-    = TypeVariableCannotSatisfyBothConstraint
-        SolutionType
-        SolutionType
-        Solution
+    = TypeVariableCannotSatisfyBothConstraint Type Type Solution
     | IfConditionMustBeABool
         { quote :: Quote
-        , type_ :: InstancedType
+        , type_ :: Type
         , solutionSoFar :: Solution
         }
     | BothIfAlternativesMustHaveSameType
         { quote :: Quote
-        , whenTrue :: InstancedType
-        , whenFalse :: InstancedType
+        , whenTrue :: Type
+        , whenFalse :: Type
         , solutionSoFar :: Solution
         }
     | BadApplication
         { quote :: Quote
         , functionName :: ReferenceId
-        , referenceType :: InstancedType
-        , functionType :: InstancedType
+        , referenceType :: Type
+        , functionType :: Type
         , solutionSoFar :: Solution
         }
     | FunctionDefinitionMustMatchType
         { quote :: Quote
         , signatureType :: TypeAnnotation
-        , definitionType :: InstancedType
+        , definitionType :: Type
         , solutionSoFar :: Solution
         }
     | TODO String
@@ -97,14 +92,14 @@ fail e = do
     lift <| Left (e solution)
 
 
-nextPlaceholder :: Solver InstancedType
+nextPlaceholder :: Solver Type
 nextPlaceholder = do
     state <- State.get
     let (T.TypePlaceholder next) = nextTypePlaceholder state
     State.put <| state { nextTypePlaceholder = T.TypePlaceholder <| next + 1 }
     next
         |> T.TypePlaceholder
-        |> Placeholder
+        |> T.Placeholder
         |> return
 
 
@@ -137,7 +132,7 @@ nextVariable = do
         |> return
 
 
-updateSolution :: T.TypePlaceholder -> SolutionType -> Solver ()
+updateSolution :: T.TypePlaceholder -> Type -> Solver ()
 updateSolution placeholder concludedType = do
     state <- State.get
     let typeSolution = solution state
@@ -146,17 +141,17 @@ updateSolution placeholder concludedType = do
         Nothing ->
             addToSolution placeholder concludedType
 
-        Just (Instanced (I.Placeholder newPlaceholder)) ->
-            updateSolution newPlaceholder concludedType
-
-        Just a ->
-            if a == concludedType then
+        Just currentSolution ->
+            if currentSolution == concludedType then
                 return ()
             else
-                fail <| TypeVariableCannotSatisfyBothConstraint a concludedType
+                TypeVariableCannotSatisfyBothConstraint
+                    currentSolution
+                    concludedType
+                    |> fail
 
 
-addToSolution :: T.TypePlaceholder -> SolutionType -> Solver ()
+addToSolution :: T.TypePlaceholder -> Type -> Solver ()
 addToSolution placeholder t =
     State.modify
         (\state ->

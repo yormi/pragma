@@ -1,4 +1,4 @@
-module Generator (generate) where
+module Generate.Entry (generate) where
 
 import qualified Data.List.NonEmpty as NonEmpty
 
