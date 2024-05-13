@@ -1,7 +1,10 @@
 module Type.Constraint.Solver.TypeAnnotation
     ( toType
+    , doesTypeMatch
     ) where
 
+import Control.Monad.State (State)
+import qualified Control.Monad.State as State
 import qualified Data.Map as Map
 import qualified Data.Set as Set
 
@@ -12,6 +15,7 @@ import qualified Type.Constraint.Solver.Deduce as Deduce
 import Type.Constraint.Solver.Model.Solver (Solver)
 import qualified Type.Constraint.Solver.Model.Solver as Solver
 import Type.Model (Type(..), TypePlaceholder)
+import qualified Type.Model as Type
 import qualified Utils.List as List
 import qualified Utils.OrderedSet as OrderedSet
 import qualified Utils.Tuple as Tuple
@@ -72,3 +76,77 @@ toTypeWithContext mapping annotation =
                     let newMapping = Map.insert id newPlaceholder mapping
                     (newMapping, newPlaceholder)
                         |> return
+
+
+---
+
+
+doesTypeMatch :: TypeAnnotation -> Type -> Bool
+doesTypeMatch signature type_ =
+    recursiveDoesTypeMatch signature type_
+        |> flip State.evalState initialContext
+
+
+type Context = Map TypeVariableId Type
+
+initialContext :: Context
+initialContext =
+    Map.empty
+    
+
+recursiveDoesTypeMatch :: TypeAnnotation -> Type -> State Context Bool
+recursiveDoesTypeMatch signature type_ =
+    case (pipeTrace "signature " signature) of
+        TA.Variable id -> do
+            context <- State.get
+            case Map.lookup id context of
+                Just previousType ->
+                    Type.canMatch previousType type_
+                        |> return
+
+                Nothing -> do
+                    State.modify (Map.insert id type_)
+                    return True
+
+        TA.Bool ->
+            return <| type_ == Bool
+
+        TA.Int ->
+            return <| type_ == Int
+
+        TA.Float ->
+            return <| type_ == Float
+
+        TA.Char ->
+            return <| type_ == Char
+
+        TA.String ->
+            return <| type_ == String
+
+        TA.Function { arg = argAnnotation, returnType = returnAnnotation } ->
+            case type_ of
+                Function { arg = argType, returnType } -> do
+                    sameArgs <- recursiveDoesTypeMatch argAnnotation argType
+                    sameReturn <-
+                        recursiveDoesTypeMatch returnAnnotation returnType
+                    return (pipeTrace "sameArgs" sameArgs && pipeTrace "sameReturn" sameReturn)
+
+                _ ->
+                    return <| False
+
+        TA.Custom { typeName = typeNameAnnotation, args = argsAnnotations } ->
+            case type_ of
+                Custom typeName args -> do
+                    doArgsMatch <-
+                        OrderedSet.toList args
+                            |> List.zip argsAnnotations
+                            |> traverse (\(a, t) -> recursiveDoesTypeMatch a t)
+                            |> map (List.all identity)
+
+                    typeNameAnnotation == typeName
+                        && doArgsMatch
+                        |> pipeTrace "CUstom"
+                        |> return
+
+                _ ->
+                    return <| False

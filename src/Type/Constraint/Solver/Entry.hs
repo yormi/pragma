@@ -95,9 +95,10 @@ solveConstraint constraint =
 
 
         Function { quote, signatureType, params, body } -> do
-            TODO "Function"
-                |> const
-                |> Solver.fail
+            if TypeAnnotation.doesTypeMatch signatureType body then
+                return ()
+            else
+                Solver.fail (const <| TODO "Function - Shouldn't fail now - Add error messages to debug and progress :)")
             -- let generalizedAnnotation = fromTypeAnnotation signatureType
 
             -- (instantiationPlaceholders, precised) <-
@@ -123,9 +124,6 @@ solveConstraint constraint =
 
 
         TopLevelDefinition { reference, typeAnnotation, placeholder } -> do
-            -- let generalized = Generalize.fromTypeAnnotation typeAnnotation
-            -- Solution.Generic reference generalized
-            --     |> Solver.updateSolution placeholder
             type_ <- TypeAnnotation.toType typeAnnotation
             Solver.updateSolution placeholder type_
 

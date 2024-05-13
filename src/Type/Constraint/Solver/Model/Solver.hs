@@ -142,7 +142,7 @@ updateSolution placeholder concludedType = do
             addToSolution placeholder concludedType
 
         Just currentSolution ->
-            if currentSolution == concludedType then
+            if T.canMatch currentSolution concludedType then
                 return ()
             else
                 TypeVariableCannotSatisfyBothConstraint
