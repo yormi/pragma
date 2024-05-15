@@ -16,17 +16,25 @@ import qualified Type.Constraint.Model as Constraint
 import qualified Type.Constraint.Solver.Deduce as Deduce
 import Type.Constraint.Solver.Model.Solution (Solution)
 import qualified Type.Constraint.Solver.Model.Solution as Solution
-import Type.Constraint.Solver.Model.Solver (Solver, SolvingError(..))
+import Type.Constraint.Solver.Model.Solver
+    ( ReferencesInScope
+    , Solver
+    , SolvingError(..)
+    )
 import qualified Type.Constraint.Solver.Model.Solver as Solver
 import qualified Type.Constraint.Solver.TypeAnnotation as TypeAnnotation
 import qualified Utils.List as List
 import qualified Utils.OrderedSet as OrderedSet
 
 
-solve :: T.TypePlaceholder -> [Constraint] -> Either SolvingError Solution
-solve nextAvailableTypeVariable constraints =
+solve
+    :: ReferencesInScope
+    -> T.TypePlaceholder
+    -> [Constraint]
+    -> Either SolvingError Solution
+solve topLevelReferences nextAvailableTypeVariable constraints =
     traverse solveConstraint constraints
-        |> Solver.processSolution nextAvailableTypeVariable
+        |> Solver.processSolution topLevelReferences nextAvailableTypeVariable
 
 
 solveConstraint :: Constraint -> Solver ()
@@ -95,10 +103,11 @@ solveConstraint constraint =
 
 
         Function { quote, signatureType, params, body } -> do
-            if TypeAnnotation.doesTypeMatch signatureType body then
+            mostPrecisedType <- buildFunction params body
+            if TypeAnnotation.isValidInstance (log "signature" signatureType) (log "body" mostPrecisedType) then
                 return ()
             else
-                Solver.fail (const <| TODO "Function - Shouldn't fail now - Add error messages to debug and progress :)")
+                Solver.fail (const <| TODO "Function - HERE")
             -- let generalizedAnnotation = fromTypeAnnotation signatureType
 
             -- (instantiationPlaceholders, precised) <-
@@ -123,9 +132,9 @@ solveConstraint constraint =
             --     (FunctionDefinitionMustMatchType quote signatureType definition)
 
 
-        TopLevelDefinition { reference, typeAnnotation, placeholder } -> do
-            type_ <- TypeAnnotation.toType typeAnnotation
-            Solver.updateSolution placeholder type_
+--         TopLevelDefinition { reference, typeAnnotation, placeholder } -> do
+--             type_ <- TypeAnnotation.toType typeAnnotation
+--             Solver.updateSolution placeholder type_
 
 
         LetDefinition { reference, type_, placeholder, generated } -> do

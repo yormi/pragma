@@ -11,7 +11,6 @@ module Type.Constraint.Gatherer.Model
     , lookupReference
     , referencesInScope
     , run
-    , withContext
     , withData
     ) where
 
@@ -38,7 +37,7 @@ type Gatherer a =
     RWST
         ReferencesInScope
         [Constraint]
-        NextTypeVariable
+        NextPlaceholder
         (Either ConstraintError)
         a
 
@@ -52,7 +51,7 @@ baseReferences =
     Map.empty
 
 
-type NextTypeVariable = T.TypePlaceholder
+type NextPlaceholder = T.TypePlaceholder
 
 
 data ConstraintError
@@ -122,16 +121,16 @@ withContext context gatherer = do
                             Reference.fromDataId dataId
                     in do
                     p <- nextPlaceholder
-                    case typeInfo of
-                        DataContext.TopLevel typeAnnotation ->
-                            Constraint.TopLevelDefinition
-                                reference
-                                typeAnnotation
-                                p
-                                |> addConstraint
+                    -- case typeInfo of
+                    --     DataContext.TopLevel typeAnnotation ->
+                    --         Constraint.TopLevelDefinition
+                    --             reference
+                    --             typeAnnotation
+                    --             p
+                    --             |> addConstraint
 
-                        DataContext.LetDefinition _ ->
-                            return ()
+                    --     DataContext.LetDefinition _ ->
+                    --         return ()
 
                     return (reference, p)
                 )
@@ -148,8 +147,8 @@ withContext context gatherer = do
                             Reference.fromConstructorId constructorId
                     in do
                     p <- nextPlaceholder
-                    Constraint.TopLevelDefinition reference typeAnnotation p
-                        |> addConstraint
+                    -- Constraint.TopLevelDefinition reference typeAnnotation p
+                    --     |> addConstraint
 
                     return (reference, p)
                 )

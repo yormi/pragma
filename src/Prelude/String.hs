@@ -2,14 +2,14 @@
 
 module Prelude.String
     ( module X
-    , pipeTrace
+    , log
     , trace
     )
     where
 
 
 import Data.Char as X
-    (Char
+    ( Char
     )
 
 import Data.Text as X
@@ -53,7 +53,7 @@ trace =
     toString >> Debug.trace
 
 
-pipeTrace :: Relude.Show a => String -> a -> a
-pipeTrace description x =
+log :: Relude.Show a => String -> a -> a
+log description x =
     trace (description <> ": " <> show x ) x
-{-# WARNING pipeTrace "'pipeTrace remains in code" #-}
+{-# WARNING log "'log remains in code" #-}

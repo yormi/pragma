@@ -87,7 +87,7 @@ typeCheck printPreferences parsedModule@(M.Module topLevels) = do
     context <- analyzeContext printPreferences parsedModule
     constraintResults <-
         constraintGathering printPreferences context parsedModule
-    solveConstraints printPreferences topLevels constraintResults
+    solveConstraints printPreferences context topLevels constraintResults
         |> void
 
 
@@ -136,13 +136,20 @@ constraintGathering printPreferences context (M.Module topLevels) = do
 
 
 solveConstraints
-    :: PrintPreferences -> [M.TopLevel] -> [[Constraint]] -> Compiler [Solution]
-solveConstraints printPreferences topLevels constraintResults = do
+    :: PrintPreferences
+    -> Context
+    -> [M.TopLevel]
+    -> [[Constraint]]
+    -> Compiler [Solution]
+solveConstraints printPreferences context topLevels constraintResults = do
     printSectionHeader "TYPE CHECK"
+    let referencesInScope = Context.references context
     solverResult <-
         constraintResults
             |> map
-                ( ConstraintSolver.solve (T.TypePlaceholder 100)
+                ( ConstraintSolver.solve
+                    referencesInScope
+                    (T.TypePlaceholder 100)
                     >> Either.mapLeft ConstraintSolvingError
                 )
             |> Compiler.fromEithers

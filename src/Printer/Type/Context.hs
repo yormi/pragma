@@ -74,22 +74,14 @@ print context =
                 |> Data.asMap
                 |> Map.toList
                 |> map
-                    (\(dataId, typeInfo) ->
+                    (\(dataId, signature) ->
                         indentAlign
                             alignTabNumber
                             (tab
                                 ++ Identifier.formatDataId dataId
                                 ++ ": "
                             )
-                            (case typeInfo of
-                                Data.TopLevel annotation ->
-                                    TypeAnnotationPrinter.print annotation
-
-                                Data.LetDefinition placeholder ->
-                                    placeholder
-                                        |> T.Placeholder
-                                        |> TypePrinter.print
-                            )
+                            (TypeAnnotationPrinter.print signature)
                     )
             )
         |> String.mergeLines

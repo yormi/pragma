@@ -32,11 +32,11 @@ data Constraint
         , params :: [T.Type]
         , body :: T.Type
         }
-    | TopLevelDefinition
-        { reference :: Reference
-        , typeAnnotation :: TypeAnnotation
-        , placeholder :: T.TypePlaceholder
-        }
+    -- | TopLevelDefinition
+    --     { reference :: Reference
+    --     , typeAnnotation :: TypeAnnotation
+    --     , placeholder :: T.TypePlaceholder
+    --     }
     | LetDefinition
         { reference :: Reference
         , type_ :: T.Type

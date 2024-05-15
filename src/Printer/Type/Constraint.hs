@@ -78,22 +78,22 @@ print constraint =
             ]
             |> String.mergeLines
 
-        TopLevelDefinition { reference, typeAnnotation, placeholder } ->
-            [ "Top-Level Definition"
-            , indentAlign
-                alignTabNumber
-                (tab ++ "Name:")
-                (Reference.asString reference)
-            , indentAlign
-                alignTabNumber
-                (tab ++ "Type Annotation:")
-                (TypeAnnotationPrinter.print typeAnnotation)
-            , indentAlign
-                alignTabNumber
-                (tab ++ "Placeholder:")
-                (TypePrinter.print (T.Placeholder placeholder))
-            ]
-            |> String.mergeLines
+        -- TopLevelDefinition { reference, typeAnnotation, placeholder } ->
+        --     [ "Top-Level Definition"
+        --     , indentAlign
+        --         alignTabNumber
+        --         (tab ++ "Name:")
+        --         (Reference.asString reference)
+        --     , indentAlign
+        --         alignTabNumber
+        --         (tab ++ "Type Annotation:")
+        --         (TypeAnnotationPrinter.print typeAnnotation)
+        --     , indentAlign
+        --         alignTabNumber
+        --         (tab ++ "Placeholder:")
+        --         (TypePrinter.print (T.Placeholder placeholder))
+        --     ]
+        --     |> String.mergeLines
 
         LetDefinition { reference, type_, placeholder } ->
             [ "Let Definition"

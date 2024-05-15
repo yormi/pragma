@@ -1,6 +1,6 @@
 module Type.Constraint.Solver.TypeAnnotation
     ( toType
-    , doesTypeMatch
+    , isValidInstance
     ) where
 
 import Control.Monad.State (State)
@@ -15,7 +15,7 @@ import qualified Type.Constraint.Solver.Deduce as Deduce
 import Type.Constraint.Solver.Model.Solver (Solver)
 import qualified Type.Constraint.Solver.Model.Solver as Solver
 import Type.Model (Type(..), TypePlaceholder)
-import qualified Type.Model as Type
+import qualified Type.Model as T
 import qualified Utils.List as List
 import qualified Utils.OrderedSet as OrderedSet
 import qualified Utils.Tuple as Tuple
@@ -81,9 +81,9 @@ toTypeWithContext mapping annotation =
 ---
 
 
-doesTypeMatch :: TypeAnnotation -> Type -> Bool
-doesTypeMatch signature type_ =
-    recursiveDoesTypeMatch signature type_
+isValidInstance :: TypeAnnotation -> Type -> Bool
+isValidInstance signature type_ =
+    recursiveIsValidInstance signature type_
         |> flip State.evalState initialContext
 
 
@@ -94,59 +94,54 @@ initialContext =
     Map.empty
     
 
-recursiveDoesTypeMatch :: TypeAnnotation -> Type -> State Context Bool
-recursiveDoesTypeMatch signature type_ =
-    case (pipeTrace "signature " signature) of
-        TA.Variable id -> do
+recursiveIsValidInstance :: TypeAnnotation -> Type -> State Context Bool
+recursiveIsValidInstance signature type_ =
+    case (signature, type_) of
+        (TA.Variable id, T.Placeholder placeholder) -> do
             context <- State.get
             case Map.lookup id context of
                 Just previousType ->
-                    Type.canMatch previousType type_
+                    T.canMatch previousType type_
                         |> return
 
                 Nothing -> do
                     State.modify (Map.insert id type_)
                     return True
 
-        TA.Bool ->
-            return <| type_ == Bool
+        (_, T.Placeholder placeholder) ->
+            return True
 
-        TA.Int ->
-            return <| type_ == Int
+        (TA.Bool, T.Bool) ->
+            return True
 
-        TA.Float ->
-            return <| type_ == Float
+        (TA.Int, T.Int) ->
+            return True
 
-        TA.Char ->
-            return <| type_ == Char
+        (TA.Float, T.Float) ->
+            return True
 
-        TA.String ->
-            return <| type_ == String
+        (TA.Char, T.Char) ->
+            return True
 
-        TA.Function { arg = argAnnotation, returnType = returnAnnotation } ->
-            case type_ of
-                Function { arg = argType, returnType } -> do
-                    sameArgs <- recursiveDoesTypeMatch argAnnotation argType
-                    sameReturn <-
-                        recursiveDoesTypeMatch returnAnnotation returnType
-                    return (pipeTrace "sameArgs" sameArgs && pipeTrace "sameReturn" sameReturn)
+        (TA.String, T.String) ->
+            return True
 
-                _ ->
-                    return <| False
+        (TA.Function argAnnotation returnAnnotation
+            , T.Function argType returnType) -> do
+            sameArgs <- recursiveIsValidInstance argAnnotation argType
+            sameReturn <- recursiveIsValidInstance returnAnnotation returnType
+            return (sameArgs && sameReturn)
 
-        TA.Custom { typeName = typeNameAnnotation, args = argsAnnotations } ->
-            case type_ of
-                Custom typeName args -> do
-                    doArgsMatch <-
-                        OrderedSet.toList args
-                            |> List.zip argsAnnotations
-                            |> traverse (\(a, t) -> recursiveDoesTypeMatch a t)
-                            |> map (List.all identity)
+        (TA.Custom idAnnotation argsAnnotation, T.Custom idType argsType) -> do
+            doArgsMatch <-
+                OrderedSet.toList argsType
+                    |> List.zip argsAnnotation
+                    |> traverse (\(a, t) -> recursiveIsValidInstance a t)
+                    |> map (List.all identity)
 
-                    typeNameAnnotation == typeName
-                        && doArgsMatch
-                        |> pipeTrace "CUstom"
-                        |> return
+            idAnnotation == idType
+                && doArgsMatch
+                |> return
 
-                _ ->
-                    return <| False
+        _ ->
+            return False

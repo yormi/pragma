@@ -1,8 +1,7 @@
 module Type.Context.Data
     ( Error(..)
     , Context
-    , DataTypeInfo(..)
-    , addLetDefinition
+    , add
     , asMap
     , context
     , lookup
@@ -18,13 +17,7 @@ import qualified Type.Model as T
 
 
 newtype Context
-    = Context (Map DataId DataTypeInfo)
-    deriving (Eq, Show)
-
-
-data DataTypeInfo
-    = TopLevel TypeAnnotation
-    | LetDefinition T.TypePlaceholder
+    = Context (Map DataId TypeAnnotation)
     deriving (Eq, Show)
 
 
@@ -44,7 +37,7 @@ context topLevels =
         ( \resultingContext topLevel ->
             case topLevel of
                 M.Function { M.functionName, M.typeAnnotation } ->
-                    function functionName typeAnnotation resultingContext
+                    add functionName typeAnnotation resultingContext
 
                 M.SumType {} -> do
                     return resultingContext
@@ -56,21 +49,8 @@ context topLevels =
         topLevels
 
 
-function :: DataId -> TypeAnnotation -> Context -> Either Error Context
-function dataId typeAnnotation =
-    TopLevel typeAnnotation
-        |> addData dataId
-
-
-addLetDefinition
-    :: DataId -> T.TypePlaceholder -> Context -> Either Error Context
-addLetDefinition dataId placeholder =
-    LetDefinition placeholder
-        |> addData dataId
-
-
-addData :: DataId -> DataTypeInfo -> Context -> Either Error Context
-addData dataId typeInfo (Context c) =
+add :: DataId -> TypeAnnotation -> Context -> Either Error Context
+add dataId typeInfo (Context c) =
     if Map.member dataId c then
         Left DataNameAlreadyExistsInScope
     else
@@ -79,11 +59,11 @@ addData dataId typeInfo (Context c) =
             |> Right
 
 
-lookup :: DataId -> Context -> Maybe DataTypeInfo
+lookup :: DataId -> Context -> Maybe TypeAnnotation
 lookup dataId (Context c) =
     Map.lookup dataId c
 
 
-asMap :: Context -> Map DataId DataTypeInfo
+asMap :: Context -> Map DataId TypeAnnotation
 asMap (Context c) =
     c

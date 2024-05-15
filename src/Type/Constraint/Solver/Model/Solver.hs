@@ -1,17 +1,20 @@
 module Type.Constraint.Solver.Model.Solver
-    ( Solver
+    ( ReferencesInScope
+    , Solver
     , SolvingError(..)
     , deducedSoFar
     , fail
     , nextPlaceholder
-    , nextVariable
+    -- , nextVariable
     , processSolution
-    , recordingGeneratedPlaceholder
+    -- , recordingGeneratedPlaceholder
     , updateSolution
     ) where
 
-import Control.Monad.State (StateT)
-import qualified Control.Monad.State as State
+-- import Control.Monad.State (StateT)
+-- import qualified Control.Monad.State as State
+import Control.Monad.Trans.RWS.CPS (RWST)
+import qualified Control.Monad.Trans.RWS.CPS as RWST
 import qualified Data.Map as Map
 import qualified Data.Set as Set
 
@@ -19,21 +22,31 @@ import AST.Identifier (ReferenceId, TypeVariableId)
 import qualified AST.Identifier as Identifier
 import AST.TypeAnnotation (TypeAnnotation)
 import Parser.Model.Quote (Quote)
+import Type.Constraint.Reference (Reference)
 import Type.Constraint.Solver.Model.Solution (Solution)
 import Type.Model (Type)
 import qualified Type.Model as T
 import qualified Utils.List as List
+import qualified Utils.Tuple as Tuple
 
 
 type Solver a =
-    StateT State (Either SolvingError) a
+    RWST
+        ReferencesInScope
+        ()
+        State
+        (Either SolvingError)
+        a
+
+
+type ReferencesInScope =
+    Map Reference TypeAnnotation
 
 
 data State =
     State
         { solution :: Solution
         , nextTypePlaceholder :: T.TypePlaceholder
-        , nextTypeVariable :: Int
         }
 
 
@@ -72,17 +85,16 @@ data SolvingError
 
 
 initialState :: T.TypePlaceholder -> State
-initialState nextAvailableTypeVariable =
+initialState nextAvailablePlaceholder =
     State
         { solution = Map.empty
-        , nextTypePlaceholder = nextAvailableTypeVariable
-        , nextTypeVariable = 0
+        , nextTypePlaceholder = nextAvailablePlaceholder
         }
 
 
 deducedSoFar :: Solver Solution
 deducedSoFar =
-    State.get
+    RWST.get
         |> map solution
 
 
@@ -94,48 +106,47 @@ fail e = do
 
 nextPlaceholder :: Solver Type
 nextPlaceholder = do
-    state <- State.get
+    state <- RWST.get
     let (T.TypePlaceholder next) = nextTypePlaceholder state
-    State.put <| state { nextTypePlaceholder = T.TypePlaceholder <| next + 1 }
+    RWST.put <| state { nextTypePlaceholder = T.TypePlaceholder <| next + 1 }
     next
         |> T.TypePlaceholder
         |> T.Placeholder
         |> return
 
 
-recordingGeneratedPlaceholder :: Solver a -> Solver (Set T.TypePlaceholder, a)
-recordingGeneratedPlaceholder solver =
-    let
-        readNextPlaceholderNumber = do
-            state <- State.get
-            let (T.TypePlaceholder placeholderNumber) =
-                    nextTypePlaceholder state
-            return placeholderNumber
-    in do
-    fromPlaceholder <- readNextPlaceholderNumber
-    result <- solver
-    nextPlaceholderAfter <- readNextPlaceholderNumber
+-- recordingGeneratedPlaceholder :: Solver a -> Solver (Set T.TypePlaceholder, a)
+-- recordingGeneratedPlaceholder solver =
+--     let
+--         readNextPlaceholderNumber = do
+--             state <- State.get
+--             let (T.TypePlaceholder placeholderNumber) =
+--                     nextPlaceholder state
+--             return placeholderNumber
+--     in do
+--     fromPlaceholder <- readNextPlaceholderNumber
+--     result <- solver
+--     nextPlaceholderAfter <- readNextPlaceholderNumber
+-- 
+--     let generated =
+--             List.range fromPlaceholder nextPlaceholderAfter
+--                 |> map T.TypePlaceholder
+--                 |> Set.fromList
+--     return (generated, result)
 
-    let generated =
-            List.range fromPlaceholder nextPlaceholderAfter
-                |> map T.TypePlaceholder
-                |> Set.fromList
-    return (generated, result)
 
-
-nextVariable :: Solver TypeVariableId
-nextVariable = do
-    state <- State.get
-    let next = nextTypeVariable state
-    State.put <| state { nextTypeVariable = next + 1 }
-    Identifier.generateTypeVariableId next
-        |> return
+-- nextVariable :: Solver TypeVariableId
+-- nextVariable = do
+--     state <- State.get
+--     let next = nextTypeVariable state
+--     State.put <| state { nextTypeVariable = next + 1 }
+--     Identifier.generateTypeVariableId next
+--         |> return
 
 
 updateSolution :: T.TypePlaceholder -> Type -> Solver ()
 updateSolution placeholder concludedType = do
-    state <- State.get
-    let typeSolution = solution state
+    typeSolution <- RWST.gets solution
 
     case Map.lookup placeholder typeSolution of
         Nothing ->
@@ -153,7 +164,7 @@ updateSolution placeholder concludedType = do
 
 addToSolution :: T.TypePlaceholder -> Type -> Solver ()
 addToSolution placeholder t =
-    State.modify
+    RWST.modify
         (\state ->
             solution state
                 |> Map.insert placeholder t
@@ -161,7 +172,12 @@ addToSolution placeholder t =
         )
 
 
-processSolution :: T.TypePlaceholder -> Solver a -> Either SolvingError Solution
-processSolution nextAvailableTypeVariable =
-    flip State.execStateT (initialState nextAvailableTypeVariable)
-        >> map solution
+processSolution
+    :: ReferencesInScope
+    -> T.TypePlaceholder
+    -> Solver a
+    -> Either SolvingError Solution
+processSolution context nextAvailablePlaceholder solver =
+    RWST.execRWST solver context (initialState nextAvailablePlaceholder)
+        |> map Tuple.first
+        |> map solution
