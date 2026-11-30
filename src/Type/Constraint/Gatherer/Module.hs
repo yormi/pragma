@@ -22,29 +22,29 @@ import qualified Utils.OrderedSet as OrderedSet
 gather :: M.TopLevel -> Gatherer ()
 gather topLevel =
     case topLevel of
-        M.Function
-            { M.quote
-            , M.typeAnnotation
-            , M.params
-            , M.body
-            }
-            ->
-            let
-                paramReferences =
-                    map Reference.fromDataId params
-            in do
-            paramTypes <- paramsWithTypes typeAnnotation paramReferences
-            bodyType <-
-                Expression.gather body
-                    |> Gatherer.withData (Map.fromList paramTypes)
+        -- M.Function
+        --     { M.quote
+        --     , M.typeAnnotation
+        --     , M.params
+        --     , M.body
+        --     }
+        --     ->
+        --     let
+        --         paramReferences =
+        --             map Reference.fromDataId params
+        --     in do
+        --     paramTypes <- paramsWithTypes typeAnnotation paramReferences
+        --     bodyType <-
+        --         Expression.gather body
+        --             |> Gatherer.withData (Map.fromList paramTypes)
 
-            Constraint.Function
-                { Constraint.quote = quote
-                , Constraint.signatureType = typeAnnotation
-                , Constraint.params = map snd paramTypes
-                , Constraint.body = bodyType
-                }
-                |> Gatherer.addConstraint
+        --     Constraint.Function
+        --         { Constraint.quote = quote
+        --         , Constraint.signatureType = typeAnnotation
+        --         , Constraint.params = map snd paramTypes
+        --         , Constraint.body = bodyType
+        --         }
+        --         |> Gatherer.addConstraint
 
 
         M.SumType {} ->

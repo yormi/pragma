@@ -21,8 +21,15 @@ gather expression =
             return <| valueType v
 
 
-        E.Reference identifier ->
-            Gatherer.lookupReference identifier
+        E.Reference identifier -> do
+            placeholder <- Gatherer.nextPlaceholder
+            Constraint.Instance
+                { Constraint.id = identifier
+                , Constraint.placeholder = placeholder
+                }
+                |> Gatherer.addConstraint
+
+            return <| T.Placeholder placeholder
 
 
         E.If { E.condition, E.whenTrue, E.whenFalse } -> do
@@ -56,41 +63,41 @@ gather expression =
         --E.CaseOf { E.element, E.cases } ->
 
 
-        E.Lambda { E.params, E.body } -> do
-            let paramList =
-                    NonEmpty.toList params
-                        |> map Reference.fromDataId
-            variables <-
-                traverse (const Gatherer.nextPlaceholder) paramList
-                    |> map (map T.Placeholder)
-            let paramWithTypes =
-                    List.zip paramList variables
-                        |> Map.fromList
-            bodyType <- Gatherer.withData paramWithTypes (gather body)
+        -- E.Lambda { E.params, E.body } -> do
+        --     let paramList =
+        --             NonEmpty.toList params
+        --                 |> map Reference.fromDataId
+        --     variables <-
+        --         traverse (const Gatherer.nextPlaceholder) paramList
+        --             |> map (map T.Placeholder)
+        --     let paramWithTypes =
+        --             List.zip paramList variables
+        --                 |> Map.fromList
+        --     bodyType <- Gatherer.withData paramWithTypes (gather body)
 
-            variables
-                |> List.foldl
-                    (\lambdaType paramType -> T.Function paramType lambdaType)
-                    bodyType
-                |> return
+        --     variables
+        --         |> List.foldl
+        --             (\lambdaType paramType -> T.Function paramType lambdaType)
+        --             bodyType
+        --         |> return
 
 
-        E.Application { E.functionName, E.args } -> do
-            referenceType <- Gatherer.lookupReference functionName
-            argsType <- traverse gather args
-            placeholder <- Gatherer.nextPlaceholder
+        -- E.Application { E.functionName, E.args } -> do
+        --     referenceType <- Gatherer.lookupReference functionName
+        --     argsType <- traverse gather args
+        --     placeholder <- Gatherer.nextPlaceholder
 
-            Constraint.Application
-                { Constraint.quote = E.quote expression
-                , Constraint.functionName = functionName
-                , Constraint.args = args
-                , Constraint.functionReference = referenceType
-                , Constraint.argTypes = argsType
-                , Constraint.placeholder = placeholder
-                }
-                |> Gatherer.addConstraint
+        --     Constraint.Application
+        --         { Constraint.quote = E.quote expression
+        --         , Constraint.functionName = functionName
+        --         , Constraint.args = args
+        --         , Constraint.functionReference = referenceType
+        --         , Constraint.argTypes = argsType
+        --         , Constraint.placeholder = placeholder
+        --         }
+        --         |> Gatherer.addConstraint
 
-            return <| T.Placeholder placeholder
+        --     return <| T.Placeholder placeholder
 
         _ ->
             Gatherer.fail <| Gatherer.TODO "Gather Expression"

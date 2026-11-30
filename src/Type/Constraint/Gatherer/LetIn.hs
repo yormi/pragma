@@ -33,8 +33,17 @@ gatherer
     -> E.Expression
     -> Gatherer T.Type
 gatherer expressionGatherer definitions body = do
-    referencesInScope <- Gatherer.referencesInScope
-    let graph = defineGraph referencesInScope definitions
+    let letDefinitionReferences =
+            definitions
+                |> NonEmpty.toList
+                |> List.map
+                    (\d ->
+                        case d of
+                            E.SimpleDefinition dataId _ ->
+                                Reference.fromDataId dataId
+                    )
+                |> Set.fromList
+    let graph = defineGraph letDefinitionReferences definitions
 
     orderedDefinitions <-
         case main graph of
@@ -52,12 +61,9 @@ gatherer expressionGatherer definitions body = do
 
 
     placeholders <- definitionPlaceholders orderedDefinitions
-    let references = newReferences placeholders
 
-
-    Gatherer.withData references <| do
-        addDefinitionConstraints expressionGatherer placeholders
-        expressionGatherer body
+    addDefinitionConstraints expressionGatherer placeholders
+    expressionGatherer body
 
 
 findDefinition :: NonEmpty E.Definition -> Reference -> Maybe E.Definition
@@ -146,7 +152,7 @@ removeDependencyOnDefinition =
 
 defineGraph
     :: Set Reference -> NonEmpty E.Definition -> Map Reference Dependencies
-defineGraph referencesInScope =
+defineGraph letDefinitionReferences =
     NonEmpty.toList
         >> map
             (\d ->
@@ -154,7 +160,7 @@ defineGraph referencesInScope =
                     E.SimpleDefinition dataId expression ->
                         referencesInExpression expression
                             |> Set.filter
-                                (\r -> not <| Set.member r referencesInScope)
+                                (\r -> Set.member r letDefinitionReferences)
                             |> (\rs -> (Reference.fromDataId dataId, rs))
             )
         >> Map.fromList

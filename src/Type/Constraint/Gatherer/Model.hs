@@ -8,10 +8,7 @@ module Type.Constraint.Gatherer.Model
     , nextPlaceholder
     , recordingGeneratedPlaceholder
     , gatherConstraints
-    , lookupReference
-    , referencesInScope
     , run
-    , withData
     ) where
 
 import qualified Control.Monad as Monad
@@ -35,20 +32,11 @@ import qualified Utils.List as List
 
 type Gatherer a =
     RWST
-        ReferencesInScope
+        ()
         [Constraint]
         NextPlaceholder
         (Either ConstraintError)
         a
-
-
-type ReferencesInScope =
-    Map Reference T.Type
-
-
-baseReferences :: ReferencesInScope
-baseReferences =
-    Map.empty
 
 
 type NextPlaceholder = T.TypePlaceholder
@@ -93,13 +81,12 @@ run context gatherer =
         firstTypePlaceholder =
             T.TypePlaceholder 0
 
-
-        references =
-            Map.empty
+        environment =
+            ()
     in do
     RWST.evalRWST
-        (withContext context gatherer)
-        references
+        gatherer
+        environment
         firstTypePlaceholder
 
 
@@ -107,115 +94,91 @@ run context gatherer =
 -- TOP-LEVEL CONTEXT
 
 
-withContext :: Context -> Gatherer a -> Gatherer a
-withContext context gatherer = do
-    data_ <-
-        context
-            |> Context.data_
-            |> DataContext.asMap
-            |> Map.toList
-            |> traverse
-                (\(dataId, typeInfo) ->
-                    let
-                        reference =
-                            Reference.fromDataId dataId
-                    in do
-                    p <- nextPlaceholder
-                    -- case typeInfo of
-                    --     DataContext.TopLevel typeAnnotation ->
-                    --         Constraint.TopLevelDefinition
-                    --             reference
-                    --             typeAnnotation
-                    --             p
-                    --             |> addConstraint
-
-                    --     DataContext.LetDefinition _ ->
-                    --         return ()
-
-                    return (reference, p)
-                )
-
-    constructors <-
-        context
-            |> Context.constructor
-            |> ConstructorContext.asMap
-            |> Map.toList
-            |> traverse
-                (\(constructorId, typeAnnotation) ->
-                    let
-                        reference =
-                            Reference.fromConstructorId constructorId
-                    in do
-                    p <- nextPlaceholder
-                    -- Constraint.TopLevelDefinition reference typeAnnotation p
-                    --     |> addConstraint
-
-                    return (reference, p)
-                )
-
-
-    let referenceContext =
-            data_ ++ constructors
-                |> List.foldl
-                    (\result (reference, placeholder) ->
-                        Map.insert reference (T.Placeholder placeholder) result
-                    )
-                    baseReferences
-    RWST.local (Map.union referenceContext) gatherer
-
-
-
--- REFERENCE
+-- withContext :: Context -> Gatherer a -> Gatherer a
+-- withContext context gatherer = do
+--     data_ <-
+--         context
+--             |> Context.data_
+--             |> DataContext.asMap
+--             |> Map.toList
+--             |> traverse
+--                 (\(dataId, typeInfo) ->
+--                     let
+--                         reference =
+--                             Reference.fromDataId dataId
+--                     in do
+--                     p <- nextPlaceholder
+--                     -- case typeInfo of
+--                     --     DataContext.TopLevel typeAnnotation ->
+--                     --         Constraint.TopLevelDefinition
+--                     --             reference
+--                     --             typeAnnotation
+--                     --             p
+--                     --             |> addConstraint
+-- 
+--                     --     DataContext.LetDefinition _ ->
+--                     --         return ()
+-- 
+--                     return (reference, p)
+--                 )
+-- 
+--     constructors <-
+--         context
+--             |> Context.constructor
+--             |> ConstructorContext.asMap
+--             |> Map.toList
+--             |> traverse
+--                 (\(constructorId, typeAnnotation) ->
+--                     let
+--                         reference =
+--                             Reference.fromConstructorId constructorId
+--                     in do
+--                     p <- nextPlaceholder
+--                     -- Constraint.TopLevelDefinition reference typeAnnotation p
+--                     --     |> addConstraint
+-- 
+--                     return (reference, p)
+--                 )
+-- 
+-- 
+--     let referenceContext =
+--             data_ ++ constructors
+--                 |> List.foldl
+--                     (\result (reference, placeholder) ->
+--                         Map.insert reference (T.Placeholder placeholder) result
+--                     )
+--                     baseReferences
+--     RWST.local (Map.union referenceContext) gatherer
 
 
-lookupReference :: ReferenceId -> Gatherer T.Type
-lookupReference referenceId =
-    let
-        reference =
-            Reference.fromReferenceId referenceId
-    in do
-    context <- RWST.ask
-    case Map.lookup reference context of
-        Just type_ ->
-            return type_
 
-        Nothing ->
-            fail <| VariableNotDefined reference
-
-
-referencesInScope :: Gatherer (Set Reference)
-referencesInScope = do
-    context <- RWST.ask
-    Map.keys context
-        |> Set.fromList
-        |> return
 
 
 
 -- IN-FUNCTION DEFINITION
 
 
-withData :: Map Reference T.Type -> Gatherer a -> Gatherer a
-withData newReferences gatherer = do
-    context <- RWST.ask
-    let newContext =
-            Monad.foldM
-                (\resultingContext (reference, type_) ->
-                    if Map.member reference resultingContext then
-                        Left DataNameAlreadyDefined
-
-                    else
-                        Map.insert reference type_ resultingContext
-                            |> Right
-                )
-                context
-                (Map.toList newReferences)
-    case newContext of
-        Right c ->
-            RWST.local (const c) gatherer
-
-        Left e ->
-            fail e
+-- withData :: Map Reference T.Type -> Gatherer a -> Gatherer a
+-- withData newReferences gatherer = do
+--     context <- RWST.ask
+--     let newContext =
+--             Monad.foldM
+--                 (\resultingContext (reference, type_) ->
+--                     if Map.member reference resultingContext then
+--                         Left DataNameAlreadyDefined
+-- 
+--                     else
+--                         Map.insert reference type_ resultingContext
+--                             |> Right
+--                 )
+--                 context
+--                 (Map.toList newReferences)
+--     case newContext of
+--         Right c ->
+--             RWST.local (const c) gatherer
+-- 
+--         Left e ->
+--             fail e
 
 
 

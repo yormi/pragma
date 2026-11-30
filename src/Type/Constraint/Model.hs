@@ -11,7 +11,11 @@ import Type.Constraint.Reference (Reference)
 
 
 data Constraint
-    = IfThenElse
+    = Instance
+        { id :: ReferenceId
+        , placeholder :: T.TypePlaceholder
+        }
+    | IfThenElse
         { quote :: Quote
         , condition :: QuotedType
         , whenTrue :: QuotedType

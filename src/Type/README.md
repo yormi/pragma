@@ -14,7 +14,7 @@ Input : AST.Module
 ## Data
 1. Use the definition of types, constructors and functions as a valid context
 1. For each top-level function, one by one :
-    1. Replace label by placeholder
+    1. Eliminate scope consideration
     1. Gather constraints, which are requirements that types must follow to have valid types
     1. Make sure there is a type solution that solves the constraint system
         * Input : Constraints
